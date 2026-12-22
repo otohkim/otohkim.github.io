@@ -26,6 +26,9 @@ keywords:
 - Lean proof assistant
 - AI ar gonit
 - otohkim sources
+video:
+  url: https://youtu.be/GoWzeg1i5ag
+  title: "অঙ্কের কোপার্নিকাস মোমেন্ট | AI কি মানুষকে বুদ্ধির কেন্দ্র থেকে সরিয়ে দিল? | 2026 গণিতের AI আপডেট"
 sources_title: মূল সূত্র
 sources_note: খবরগুলো নতুন, গণিতবিদদের যাচাই এখনও চলছে, তাই পরে কিছু তথ্য বদলাতে পারে।
 history_label: এই পাতার আগের সংস্করণ
