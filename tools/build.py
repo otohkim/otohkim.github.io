@@ -385,9 +385,9 @@ def topic_page(t, tags):
 </div>
 {video}
 <section class="sources" data-rough="teal thin"><div>
-<h2>সরকারি সূত্র</h2>
+<h2>{esc(t.get("sources_title", "সরকারি সূত্র"))}</h2>
 <ol>{srcs}</ol>
-<p class="change-note">তথ্য যাচাই করা হয়েছে {bn_date(t["checked"])}। পরের বিজ্ঞপ্তিতে নিয়ম বদলাতে পারে, তাই আবেদনের আগে মূল বিজ্ঞপ্তিটা নিজে পড়ে নিও। <a href="{history}" target="_blank" rel="noopener">আগের সংস্করণগুলো (কোন তারিখে কী নিয়ম ছিল)</a></p>
+<p class="change-note">তথ্য যাচাই করা হয়েছে {bn_date(t["checked"])}। {esc(t.get("sources_note", "পরের বিজ্ঞপ্তিতে নিয়ম বদলাতে পারে, তাই আবেদনের আগে মূল বিজ্ঞপ্তিটা নিজে পড়ে নিও।"))} <a href="{history}" target="_blank" rel="noopener">{esc(t.get("history_label", "আগের সংস্করণগুলো (কোন তারিখে কী নিয়ম ছিল)"))}</a></p>
 </div></section>
 <div class="share">
 <button class="btn" data-rough="ink thin" data-copy="{url}" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 16V5a1 1 0 0 1 1-1h11" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>লিংক কপি করো</span></button>
