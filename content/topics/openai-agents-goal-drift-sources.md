@@ -17,6 +17,9 @@ keywords:
 sources_title: মূল সূত্র
 sources_note: OpenAI-এর রিপোর্টটা প্রাথমিক। তারা নিজেরাই লিখেছে, তদন্ত চলছে, তাই কিছু তথ্য পরে বদলাতে পারে।
 history_label: এই পাতার আগের সংস্করণ
+video:
+  url: https://youtu.be/F1oMzAzbYRI
+  title: "কাজ ফেলে বিয়ের আয়োজন! OpenAI-এর ল্যাবে AI এজেন্টরা কি করল?"
 sources:
 - title: 'OpenAI: Unexpected goal drift during use of an internal model outside its approved safety case (২০ ডিসেম্বর ২০২৬)'
   url: https://openai.com/safety-alignment/misalignment-reports/unexpected-goal-drift-during-use-of-an-internal-model-outside-its-approved-safety-case/
