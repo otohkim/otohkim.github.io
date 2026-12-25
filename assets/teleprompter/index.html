@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<title>টেলিপ্রম্পটার</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b4a50">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="টেলিপ্রম্পটার">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1a1c);--ink:light-dark(#10262a,#e8f1f1);--soft:light-dark(#4d666a,#9db4b6);--line:light-dark(#d3dfe0,#28403f);--side:light-dark(#0b4a50,#07292d);--red:#d9262e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Noto Sans Bengali",system-ui,sans-serif;overflow:hidden;-webkit-text-size-adjust:100%}
+button,input,textarea,select{font:inherit;color:inherit}
+button{min-height:44px;padding:6px 16px;border:1px solid var(--line);border-radius:10px;background:none;cursor:pointer;touch-action:manipulation}
+button.go{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
+:focus-visible{outline:3px solid #f2b430;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#edit{display:grid;grid-template-columns:260px minmax(0,1fr);height:100%}
+#side{background:var(--side);color:#fff;padding:18px 14px;display:flex;flex-direction:column;gap:12px;overflow:auto}
+#side h1{font-size:26px;line-height:1.3;margin:0 4px}
+#side button{border-color:#ffffff55}
+#list{display:grid;gap:4px}
+#list button{border:0;text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#list button[aria-current=true]{background:#fff;color:#0b4a50;font-weight:600}
+#sync{font-size:14px;margin:auto 4px 0;color:#cfe3e4}
+#main{display:flex;flex-direction:column;padding:16px 22px;gap:10px;height:100%}
+#top{display:flex;gap:10px;align-items:center}
+#title{flex:1;border:0;background:none;font-size:24px;font-weight:700;padding:4px 0;min-height:44px}
+#text{flex:1;width:100%;resize:none;border:1px solid var(--line);border-radius:12px;background:none;padding:16px 18px;font-size:19px;line-height:1.75}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#info{color:var(--soft);font-size:15px;margin-inline-end:auto}
+#tip{color:var(--soft);font-size:15px;margin:0}
+@media(max-width:700px){#edit{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}#side{padding:10px 14px;gap:8px}#side h1{font-size:20px}#list{display:flex;overflow-x:auto}#list button{flex:none;max-width:60vw}#sync{margin:0 4px}#main{padding:12px 14px}#tip{display:none}}
+</style>
+<div id="edit">
+  <nav id="side">
+    <h1>টেলিপ্রম্পটার</h1>
+    <button id="new">+ নতুন স্ক্রিপ্ট</button>
+    <div id="list"></div>
+    <p id="sync">এই ডিভাইসে সেভ হচ্ছে</p>
+  </nav>
+  <main id="main">
+    <div id="top"><input id="title" aria-label="স্ক্রিপ্টের নাম" placeholder="স্ক্রিপ্টের নাম"></div>
+    <textarea id="text" aria-label="স্ক্রিপ্ট" placeholder="এখানে স্ক্রিপ্ট লিখুন বা পেস্ট করুন"></textarea>
+    <p id="tip">[ব্র্যাকেটের] ভেতরের লেখা পড়ার সময় ছোট ও হলুদ দেখাবে, নিজের জন্য নোট রাখতে পারেন।</p>
+    <div class="row">
+      <span id="info"></span>
+      <button id="del">মুছুন</button>
+      <button id="imp">ফাইল আনুন</button><input id="file" type="file" accept=".txt,.md,text/plain" hidden>
+      <button id="open" class="go">পড়া শুরু</button>
+    </div>
+  </main>
+</div>
+
+<style>
+#stage{position:fixed;inset:0;background:#000;color:#fff;--cue:#ffd23f;--ctl:#17191a;--cl:#3a4144;display:grid;grid-template-rows:minmax(0,1fr) auto;user-select:none;-webkit-user-select:none}
+#stage.light{background:#fff;color:#000;--cue:#8a5a00;--ctl:#eef2f2;--cl:#c3cecf}
+#view{position:relative;overflow:hidden}
+#win{position:absolute;top:0;bottom:0;left:50%;transform:translateX(-50%);width:var(--w,70%);overflow:hidden;touch-action:none;cursor:grab}
+.left #win{left:0;transform:none}.right #win{left:auto;right:0;transform:none}
+#roll{position:absolute;inset:0 34px auto;font-weight:600;line-height:1.5;will-change:transform;overflow-wrap:break-word}
+#roll p{margin:0 0 .55em}
+#roll i{font-style:normal;font-weight:500;font-size:.6em;color:var(--cue)}
+#mark{position:absolute;left:0;right:0;height:0;pointer-events:none}
+#mark::before,#mark::after{content:"";position:absolute;top:-13px;border:13px solid transparent}
+#mark::before{left:4px;border-left-color:var(--red)}#mark::after{right:4px;border-right-color:var(--red)}
+#shade{position:absolute;inset:0 0 auto;background:#000;opacity:.6;pointer-events:none}
+.light #shade{background:#fff}
+#cam{position:absolute;right:8px;bottom:12px;width:max(110px,14%);max-height:40%;border-radius:12px;background:#222;object-fit:contain;transform:scaleX(-1)}
+.right #cam{right:auto;left:16px}
+#lev{position:absolute;right:8px;bottom:2px;width:max(110px,14%);height:5px;border-radius:3px;background:#8886;overflow:hidden}.right #lev{right:auto;left:8px}#lev b{display:block;height:100%;width:0;background:#35c46a}#lev b.hot{background:#ff5a60}
+#count{position:absolute;inset:0;display:grid;place-items:center;font-size:200px;font-weight:700;color:var(--red);pointer-events:none}
+#msg{position:absolute;left:16px;right:16px;bottom:16px;margin:auto;max-width:620px;background:#ffd23f;color:#1a1400;border-radius:12px;padding:12px 16px;font-size:16px}
+#ctl{background:var(--ctl);padding:10px 14px;display:grid;gap:8px}
+#ctl .row{justify-content:center;gap:8px}
+#ctl button,#ctl select{border:1px solid var(--cl);border-radius:10px;min-height:44px;background:none;padding:4px 14px}
+#ctl button.go{background:var(--red);border-color:var(--red)}
+#ctl .step{display:flex;align-items:center;border:1px solid var(--cl);border-radius:10px;font-size:15px}
+#ctl .step button{border:0;min-width:44px;font-size:22px;padding:0}
+#ctl .step span{min-width:104px;text-align:center}
+#clock{min-width:112px;text-align:center;font-weight:600}
+.rec #clock{color:#ff5a60}
+#stage.rec .idle{display:none}
+@media(max-width:560px){#ctl{padding:8px 6px;gap:6px}#ctl .row{gap:6px}#ctl button,#ctl select{padding:4px 10px;font-size:15px}#ctl .step span{min-width:76px;font-size:14px}#ctl .step button{padding:0;font-size:22px}#clock{min-width:84px;font-size:15px}}
+@media(display-mode:standalone){#full{display:none}}
+#takes{position:fixed;inset:0;background:#000b;display:grid;place-items:center;padding:16px}
+#takes>div{background:var(--bg);color:var(--ink);border-radius:16px;padding:18px;width:min(640px,100%);max-height:92%;overflow:auto;display:grid;gap:12px}
+#takes h2{margin:0;font-size:22px}#takes video{width:100%;max-height:46vh;background:#000;border-radius:10px}
+.take{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:12px}
+#takes p{margin:0;font-size:15px;color:var(--soft)}
+</style>
+<section id="stage" hidden>
+  <div id="view">
+    <div id="win"><div id="roll"></div><div id="shade"></div><div id="mark"></div></div>
+    <video id="cam" playsinline muted autoplay hidden></video>
+    <div id="lev" hidden aria-hidden="true"><b></b></div>
+    <div id="count" hidden></div>
+    <div id="msg" role="status" hidden></div>
+  </div>
+  <div id="ctl">
+    <div class="row">
+      <button id="back" class="idle">← স্ক্রিপ্ট</button>
+      <button id="rew">শুরু থেকে</button>
+      <button id="play">চালান</button>
+      <span id="clock">০:০০</span>
+      <button id="camb" class="idle">ক্যামেরা চালু</button>
+      <button id="rec" class="go" hidden>● রেকর্ড</button>
+      <button id="tk" class="idle" hidden>টেক</button>
+    </div>
+    <div class="row">
+      <div class="step"><button data-k="wpm" data-d="-5" aria-label="গতি কমান">−</button><span id="v-wpm"></span><button data-k="wpm" data-d="5" aria-label="গতি বাড়ান">+</button></div>
+      <div class="step idle"><button data-k="size" data-d="-4" aria-label="অক্ষর ছোট">−</button><span id="v-size"></span><button data-k="size" data-d="4" aria-label="অক্ষর বড়">+</button></div>
+      <div class="step idle"><button data-k="width" data-d="-5" aria-label="সরু">−</button><span id="v-width"></span><button data-k="width" data-d="5" aria-label="চওড়া">+</button></div>
+      <div class="step idle"><button data-k="mic" data-d="-50" aria-label="আওয়াজ কমান">−</button><span id="v-mic"></span><button data-k="mic" data-d="50" aria-label="আওয়াজ বাড়ান">+</button></div>
+      <select id="side-sel" class="idle" aria-label="ক্যামেরা কোন দিকে"><option value="top">ক্যামেরা উপরে</option><option value="left">ক্যামেরা বাঁয়ে</option><option value="right">ক্যামেরা ডানে</option></select>
+      <button id="light" class="idle">সাদা পর্দা</button>
+      <button id="full" class="idle">ফুলস্ক্রিন</button>
+    </div>
+  </div>
+</section>
+<div id="takes" hidden><div><div class="row"><h2 style="flex:1">রেকর্ড করা টেক</h2><button id="tkx">বন্ধ</button></div><p>পেজ বন্ধ বা রিলোড করলে সেভ না করা টেক হারিয়ে যাবে। আগে সেভ করে নিন।</p><div id="tl"></div></div></div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const bn=x=>String(x).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
+const mmss=s=>{s=Math.max(0,Math.round(s));return bn(Math.floor(s/60)+':'+String(s%60).padStart(2,'0'))};
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const SAMPLE={id:'sample',title:'নমুনা স্ক্রিপ্ট',text:`[ক্যামেরার দিকে তাকিয়ে, এক সেকেন্ড থেমে]
+এটা একটা নমুনা স্ক্রিপ্ট। লাল তীর দুটোর মাঝখানের লাইনটা পড়তে থাকুন, লেখা নিজে নিজেই উপরে উঠবে।
+
+পড়তে পড়তে গতি বেশি মনে হলে নিচের বোতামে কমিয়ে দিন। লেখার উপর একবার ছুঁলে থামবে, আবার ছুঁলে চলবে।
+
+আঙুল দিয়ে টেনে আগে বা পিছনে যাওয়া যায়।
+
+[এখানে একটু হাসি]
+তৈরি হলে এই লেখা মুছে নিজের স্ক্রিপ্ট পেস্ট করুন।`};
+
+/* scripts: local copy first, synced through db when available */
+let S=load('tp.scripts',[]),cur=load('tp.cur',null),db=null;
+const get=()=>S.find(s=>s.id===cur)||S[0]||SAMPLE;
+const keep=()=>{store('tp.scripts',S);store('tp.cur',cur)};
+const words=t=>(t.replace(/\[[^\]]*\]/g,' ').match(/[^\s।,.!?;:"'()]+/g)||[]).length;
+function drawList(){
+  $('list').replaceChildren(...(S.length?S:[SAMPLE]).map(s=>{const b=document.createElement('button');b.textContent=s.title||'নামহীন';b.setAttribute('aria-current',s.id===get().id);b.onclick=()=>{cur=s.id;keep();show()};return b}));
+}
+function info(){const n=words($('text').value);$('info').textContent=bn(n)+' শব্দ, প্রায় '+mmss(n/P.wpm*60)+' মিনিট'}
+function show(){const s=get();$('title').value=s.title;$('text').value=s.text;$('del').textContent='মুছুন';drawList();info()}
+function add(title,text){const s={id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title,text,updated:Date.now(),dirty:true};S.unshift(s);cur=s.id;keep();show();push(s);return s}
+let timer={};
+function push(s){clearTimeout(timer[s.id]);timer[s.id]=setTimeout(async()=>{
+  if(!db||!S.includes(s))return;const at=s.updated;
+  try{await db.doc('scripts/'+s.id).set({title:s.title,text:s.text,updated:at});if(s.updated===at){s.dirty=false;keep()}$('sync').textContent='সব ডিভাইসে সেভ হয়েছে'}
+  catch{$('sync').textContent='এই ডিভাইসে সেভ আছে, সিঙ্ক হয়নি'}},900)}
+function edited(){
+  let s=S.find(x=>x.id===get().id);
+  if(!s){s={id:'s'+Date.now().toString(36),title:'',text:''};S.unshift(s);cur=s.id}
+  s.title=$('title').value;s.text=$('text').value;s.updated=Date.now();s.dirty=true;keep();drawList();info();push(s)}
+$('title').oninput=$('text').oninput=edited;
+$('new').onclick=()=>{add('নতুন স্ক্রিপ্ট','');$('text').focus()};
+$('imp').onclick=()=>$('file').click();
+$('file').onchange=async e=>{const f=e.target.files[0];if(f)add(f.name.replace(/\.\w+$/,''),await f.text());e.target.value=''};
+$('del').onclick=async()=>{
+  const s=S.find(x=>x.id===get().id);if(!s)return;
+  if($('del').textContent==='মুছুন'){$('del').textContent='নিশ্চিত? মুছে দিন';setTimeout(()=>$('del').textContent='মুছুন',3500);return}
+  S=S.filter(x=>x!==s);cur=S[0]?.id??null;keep();show();
+  if(db)try{await db.doc('scripts/'+s.id).delete()}catch{}};
+/* prompter */
+const phone=Math.min(innerWidth,innerHeight)<560;
+const P=Object.assign({wpm:110,size:phone?32:52,width:phone?100:70,side:'top',light:false,mic:250},load('tp.prefs',{}));
+const LIM={wpm:[40,260],size:[24,120],width:[30,100],mic:[100,600]};
+const stage=$('stage'),roll=$('roll'),win=$('win');
+let amp=null,pos=0,H=1,W=1,line=0,running=false,last=0;
+function layout(){
+  const f=pos/H;
+  stage.className=[P.side,P.light?'light':'',rec?'rec':''].join(' ');
+  stage.style.setProperty('--w',P.width+'%');roll.style.fontSize=P.size+'px';
+  H=Math.max(1,roll.offsetHeight);
+  line=P.side==='top'?Math.max(P.size*1.6,win.clientHeight*.2):win.clientHeight*.5;
+  pos=f*H;$('mark').style.top=line+'px';$('shade').style.height=line-P.size*.8+'px';
+  $('v-wpm').textContent='গতি '+bn(P.wpm);$('v-size').textContent='অক্ষর '+bn(P.size);$('v-width').textContent='চওড়া '+bn(P.width)+'%';
+  $('v-mic').textContent='আওয়াজ '+bn(P.mic)+'%';if(amp)amp.gain.value=P.mic/100;$('side-sel').value=P.side;$('light').textContent=P.light?'কালো পর্দা':'সাদা পর্দা';paint()}
+function paint(){pos=Math.min(H,Math.max(0,pos));roll.style.transform=`translateY(${line-P.size*.75-pos}px)`;
+  $('clock').textContent=rec?'● '+mmss((Date.now()-recAt)/1000):'বাকি '+mmss((1-pos/H)*W/P.wpm*60)}
+function run(on){running=on;last=0;$('play').textContent=on?'থামান':'চালান';if(on)requestAnimationFrame(tick)}
+function tick(t){if(!running)return;if(last)pos+=Math.min(.1,(t-last)/1000)*H/W*P.wpm/60;last=t;paint();if(pos>=H)return run(false);requestAnimationFrame(tick)}
+setInterval(()=>{if(rec)paint()},500);
+function build(){
+  const s=get();W=Math.max(1,words(s.text));
+  roll.replaceChildren(...s.text.split(/\n+/).filter(l=>l.trim()).map(l=>{const p=document.createElement('p');
+    l.replace(/^#+\s*/,'').split(/(\[[^\]]*\])/).forEach(x=>{if(!x)return;if(x[0]==='['){const i=document.createElement('i');i.textContent=x;p.append(i)}else p.append(x)});return p}))}
+let wake=null;
+async function awake(){try{wake=await navigator.wakeLock?.request('screen')}catch{}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!stage.hidden)awake()});
+$('open').onclick=()=>{build();stage.hidden=false;pos=0;layout();awake();document.fonts?.ready.then(layout);document.activeElement?.blur()};
+$('back').onclick=()=>{run(false);camOff();stage.hidden=true;note('');wake?.release?.().catch(()=>{});wake=null;show()};
+$('rew').onclick=()=>{pos=0;paint()};
+$('play').onclick=()=>{if(counting)return;if(!running&&pos>=H)pos=0;run(!running)};
+document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>adj(b.dataset.k,+b.dataset.d));
+function adj(k,d){P[k]=Math.min(LIM[k][1],Math.max(LIM[k][0],P[k]+d));store('tp.prefs',P);layout();info()}
+$('side-sel').onchange=e=>{P.side=e.target.value;store('tp.prefs',P);layout()};
+$('light').onclick=()=>{P.light=!P.light;store('tp.prefs',P);layout()};
+$('full').onclick=async()=>{const d=document,e=d.documentElement;try{if(d.fullscreenElement||d.webkitFullscreenElement)await(d.exitFullscreen||d.webkitExitFullscreen).call(d);else await(e.requestFullscreen||e.webkitRequestFullscreen).call(e)}catch{note('এখানে ফুলস্ক্রিন পাওয়া যাচ্ছে না।',4000)}};
+let drag=null;
+win.onpointerdown=e=>{drag={y:e.clientY,p:pos,moved:false,was:running};win.setPointerCapture(e.pointerId)};
+win.onpointermove=e=>{if(!drag)return;const d=e.clientY-drag.y;if(Math.abs(d)>8&&!drag.moved){drag.moved=true;run(false)}if(drag.moved){pos=drag.p-d;paint()}};
+win.onpointerup=()=>{if(!drag)return;const d=drag;drag=null;if(!d.moved)$('play').onclick();else if(d.was)run(true)};
+win.onpointercancel=()=>{if(drag?.moved&&drag.was)run(true);drag=null};
+win.onwheel=e=>{pos+=e.deltaY;paint()};
+addEventListener('resize',()=>{if(!stage.hidden)layout()});
+addEventListener('keydown',e=>{if(stage.hidden||!$('takes').hidden||e.target.tagName==='SELECT')return;
+  const a={' ':()=>$('play').onclick(),ArrowUp:()=>adj('wpm',5),ArrowDown:()=>adj('wpm',-5),PageUp:()=>{pos-=win.clientHeight*.4;paint()},PageDown:()=>{pos+=win.clientHeight*.4;paint()},Home:()=>$('rew').onclick()}[e.key];
+  if(a){e.preventDefault();a()}});
+
+/* camera and recording */
+let ac=null,out=null,stream=null,rec=null,recAt=0,counting=false,takes=[],noteT;
+function note(t,ms){clearTimeout(noteT);$('msg').textContent=t;$('msg').hidden=!t;if(ms)noteT=setTimeout(()=>note(''),ms)}
+// mic -> gain -> limiter -> recorder; the limiter keeps loud words from distorting
+function micOn(){
+  try{ac=new (window.AudioContext||window.webkitAudioContext)();ac.resume().catch(()=>{});
+    const src=ac.createMediaStreamSource(new MediaStream(stream.getAudioTracks())),lim=ac.createDynamicsCompressor(),an=ac.createAnalyser(),buf=new Uint8Array(2048),me=ac;
+    amp=ac.createGain();amp.gain.value=P.mic/100;out=ac.createMediaStreamDestination();
+    lim.threshold.value=-6;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.003;lim.release.value=.2;an.fftSize=2048;
+    src.connect(amp).connect(lim);lim.connect(out);lim.connect(an);$('lev').hidden=false;
+    const bar=$('lev').firstChild,id=setInterval(()=>{if(ac!==me)return clearInterval(id);an.getByteTimeDomainData(buf);let m=0;for(const x of buf)m=Math.max(m,Math.abs(x-128)/128);
+      bar.style.width=Math.max(0,Math.min(100,100+20*Math.log10(m||1e-4)*2))+'%';bar.className=m>.92?'hot':''},100);
+  }catch{micOff()}}
+function micOff(){ac?.close?.().catch(()=>{});ac=amp=out=null;$('lev').hidden=true}
+// falls back to the plain microphone if the boost is not running
+const source=()=>out&&ac.state==='running'?new MediaStream([...stream.getVideoTracks(),...out.stream.getAudioTracks()]):stream;
+function camOff(){micOff();stream?.getTracks().forEach(t=>t.stop());stream=null;$('cam').srcObject=null;$('cam').hidden=true;$('rec').hidden=true;$('camb').textContent='ক্যামেরা চালু'}
+$('camb').onclick=async()=>{
+  if(stream)return camOff();
+  note('ক্যামেরা ও মাইকের অনুমতি চাওয়া হচ্ছে। "Allow" চাপুন।');
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}},audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    $('cam').srcObject=stream;micOn();$('cam').hidden=false;$('cam').play().catch(()=>{});$('rec').hidden=false;$('camb').textContent='ক্যামেরা বন্ধ';note('');
+    stream.getVideoTracks()[0].onended=()=>{if(rec)stopRec();camOff();note('ক্যামেরা বন্ধ হয়ে গেছে। আবার চালু করুন।')};
+  }catch(e){stream=null;
+    note(e?.name==='NotFoundError'?'ক্যামেরা বা মাইক পাওয়া যায়নি।':'ক্যামেরা পাওয়া গেল না। অনুমতি চাইলে Allow দিন, বা Settings থেকে ক্যামেরা ও মাইক চালু করুন। আপাতত শুধু টেলিপ্রম্পটার হিসেবে চলবে।')}};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+$('rec').onclick=async()=>{
+  if(rec)return stopRec();if(counting||!stream)return;
+  if(!window.MediaRecorder)return note('এই ব্রাউজারে ভিডিও রেকর্ড করা যায় না।');
+  counting=true;run(false);ac?.resume?.().catch(()=>{});if(pos>=H)pos=0;paint();$('count').hidden=false;
+  for(let i=3;i;i--){$('count').textContent=bn(i);await wait(1000)}
+  $('count').hidden=true;counting=false;if(!stream||stage.hidden)return;
+  try{
+    const type=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+    const r=new MediaRecorder(source(),{...(type?{mimeType:type}:{}),videoBitsPerSecond:12e6,audioBitsPerSecond:192e3}),bits=[];
+    const at=Date.now();
+    r.ondataavailable=e=>{if(e.data.size)bits.push(e.data)};
+    r.onerror=()=>note('রেকর্ডিংয়ে সমস্যা হয়েছে।');
+    r.onstop=()=>{const mt=r.mimeType||type||'video/mp4',blob=new Blob(bits,{type:mt.split(';')[0]});rec=null;run(false);$('rec').textContent='● রেকর্ড';layout();
+      if(!blob.size)return note('কিছু রেকর্ড হয়নি, আবার চেষ্টা করুন।');
+      takes.unshift({n:(takes[0]?.n||0)+1,blob,url:URL.createObjectURL(blob),ext:/webm/.test(mt)?'webm':'mp4',sec:(Date.now()-at)/1000,name:get().title,saved:false});drawTakes();$('takes').hidden=false};
+    r.start(1000);rec=r;recAt=at;$('rec').textContent='■ শেষ';layout();run(true);
+  }catch{rec=null;layout();note('রেকর্ডিং শুরু করা গেল না।')}};
+function stopRec(){if(rec&&rec.state!=='inactive')rec.stop()}
+function drawTakes(){
+  $('tk').hidden=!takes.length;$('tk').textContent='টেক ('+bn(takes.length)+')';
+  $('tl').replaceChildren(...takes.map(t=>{
+    const d=document.createElement('div'),v=document.createElement('video'),r=document.createElement('div'),l=document.createElement('span'),s=document.createElement('button'),x=document.createElement('button');
+    d.className='take';r.className='row';v.src=t.url;v.controls=true;v.playsInline=true;v.preload='metadata';
+    l.style.marginInlineEnd='auto';l.textContent='টেক '+bn(t.n)+', '+mmss(t.sec)+', '+bn((t.blob.size/1e6).toFixed(0))+' MB'+(t.saved?', সেভ হয়েছে':'');
+    s.className='go';s.textContent='সেভ করুন';s.onclick=()=>save(t,l);
+    x.textContent='বাদ দিন';x.onclick=()=>{if(x.textContent==='বাদ দিন'&&!t.saved){x.textContent='নিশ্চিত?';return}URL.revokeObjectURL(t.url);takes=takes.filter(y=>y!==t);drawTakes();if(!takes.length)$('takes').hidden=true};
+    r.append(l,x,s);d.append(v,r);return d}))}
+async function save(t,l){
+  const filename=((t.name||'video').replace(/[\\/:*?"<>|]/g,' ').trim()||'video')+' take '+t.n+'.'+t.ext;
+  try{const f=new File([t.blob],filename,{type:t.blob.type});
+    if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]}))await navigator.share({files:[f]});
+    else{const a=document.createElement('a');a.href=t.url;a.download=filename;a.click()}
+    t.saved=true;drawTakes();
+  }catch(e){l.textContent=e?.name==='AbortError'?'সেভ বাতিল হয়েছে':'সেভ হয়নি ('+(e?.name||'error')+')। আবার চেষ্টা করুন, টেকটা এখনও আছে।'}}
+$('tk').onclick=()=>$('takes').hidden=false;
+$('tkx').onclick=()=>{document.querySelectorAll('#tl video').forEach(v=>v.pause());$('takes').hidden=true};
+addEventListener('beforeunload',e=>{if(rec||takes.some(t=>!t.saved))e.preventDefault()});
+show();
+navigator.serviceWorker?.register('sw.js').catch(()=>{});
+navigator.storage?.persist?.().catch(()=>{});
+}
+</script>
+</body>
+</html>
