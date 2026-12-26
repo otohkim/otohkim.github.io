@@ -150,6 +150,7 @@ button.go{background:var(--red);border-color:var(--red);color:#fff;font-weight:6
       <div class="step idle"><button data-k="size" data-d="-4" aria-label="অক্ষর ছোট">−</button><span id="v-size"></span><button data-k="size" data-d="4" aria-label="অক্ষর বড়">+</button></div>
       <div class="step idle"><button data-k="width" data-d="-5" aria-label="সরু">−</button><span id="v-width"></span><button data-k="width" data-d="5" aria-label="চওড়া">+</button></div>
       <div class="step idle"><button data-k="mic" data-d="-50" aria-label="আওয়াজ কমান">−</button><span id="v-mic"></span><button data-k="mic" data-d="50" aria-label="আওয়াজ বাড়ান">+</button></div>
+      <div class="step idle"><button data-k="line" data-d="-2" aria-label="তীর উপরে">↑</button><span id="v-line"></span><button data-k="line" data-d="2" aria-label="তীর নিচে">↓</button></div>
       <button id="clapb" class="idle"></button>
       <div class="step idle"><button data-k="lead" data-d="-1" aria-label="স্ক্রল শুরুর আগের সময় কমান">−</button><span id="v-lead"></span><button data-k="lead" data-d="1" aria-label="স্ক্রল শুরুর আগের সময় বাড়ান">+</button></div>
       <select id="side-sel" class="idle" aria-label="ক্যামেরা কোন দিকে"><option value="top">ক্যামেরা উপরে</option><option value="left">ক্যামেরা বাঁয়ে</option><option value="right">ক্যামেরা ডানে</option></select>
@@ -237,8 +238,8 @@ $('del').onclick=async()=>{
   if(db)try{await db.doc('scripts/'+s.id).delete()}catch{}};
 /* prompter */
 const phone=Math.min(innerWidth,innerHeight)<560;
-const P=Object.assign({wpm:110,size:phone?32:52,width:phone?100:70,side:'top',light:false,mic:250,clap:true,lead:3},load('tp2.prefs',null)??load('tp.prefs',{}));
-const LIM={wpm:[40,260],size:[24,120],width:[30,100],mic:[100,600],lead:[1,5]};
+const P=Object.assign({wpm:110,size:phone?32:52,width:phone?100:70,side:'top',light:false,mic:250,clap:true,lead:3,lt:20,ls:50},load('tp2.prefs',null)??load('tp.prefs',{}));
+const LIM={wpm:[40,260],size:[24,120],width:[30,100],mic:[100,600],lead:[1,5],lt:[2,40],ls:[20,60]};
 const stage=$('stage'),roll=$('roll'),win=$('win');
 let amp=null,pos=0,src=[],bit=[],fit='',lo=0,hi=-1,base=0,vh=1,H=1,W=1,line=0,running=false,last=0;
 function layout(){
@@ -246,8 +247,8 @@ function layout(){
   stage.className=[P.side,P.light?'light':'',rec?'rec':''].join(' ');
   stage.style.setProperty('--w',P.width+'%');roll.style.fontSize=P.size+'px';
   measure();
-  line=P.side==='top'?Math.max(P.size*1.6,win.clientHeight*.2):win.clientHeight*.5;
-  pos=f*H;$('mark').style.top=line+'px';$('shade').style.height=line-P.size*.8+'px';
+  {const v=P[lineKey()];line=Math.max(P.size*(P.side==='top'&&v>=20?1.6:.8),win.clientHeight*v/100)} // .8 keeps the whole line on the screen
+  pos=f*H;$('mark').style.top=line+'px';$('shade').style.height=Math.max(0,line-P.size*.8)+'px';$('v-line').textContent='তীর '+bn(Math.round(line/win.clientHeight*100))+'%';
   $('v-wpm').textContent='গতি '+bn(P.wpm);$('v-size').textContent='অক্ষর '+bn(P.size);$('v-width').textContent='চওড়া '+bn(P.width)+'%';
   $('v-lead').textContent='আগে '+bn(P.lead)+' সে.';$('clapb').textContent=P.clap?'তালি চালু':'তালি বন্ধ';$('v-mic').textContent='আওয়াজ '+bn(P.mic)+'%';if(amp)amp.gain.value=P.mic/100;$('side-sel').value=P.side;$('light').textContent=P.light?'কালো পর্দা':'সাদা পর্দা';paint()}
 /* All paragraphs are laid out once to get their places, then only those within a screen of the
@@ -336,7 +337,8 @@ $('back').onclick=()=>{run(false);camOff();stage.hidden=true;note('');intro();as
 $('rew').onclick=()=>{pos=0;paint()};
 $('play').onclick=()=>{if(phase==='clap')return clapEnd?.('tap');if(phase)return;if(!running&&pos>=H)pos=0;run(!running)};
 document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>adj(b.dataset.k,+b.dataset.d));
-function adj(k,d){P[k]=Math.min(LIM[k][1],Math.max(LIM[k][0],P[k]+d));store('tp2.prefs',P);layout();info()}
+const lineKey=()=>P.side==='top'?'lt':'ls';
+function adj(k,d){if(k==='line'){if(d<0&&line<=P.size*.8)return;k=lineKey()}P[k]=Math.min(LIM[k][1],Math.max(LIM[k][0],P[k]+d));store('tp2.prefs',P);layout();info()}
 $('side-sel').onchange=e=>{P.side=e.target.value;store('tp2.prefs',P);layout()};
 $('clapb').onclick=()=>{P.clap=!P.clap;store('tp2.prefs',P);layout()};
 $('light').onclick=()=>{P.light=!P.light;store('tp2.prefs',P);layout()};
