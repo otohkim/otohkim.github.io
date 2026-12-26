@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<title>টেলিপ্রম্পটার ২</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b4a50">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="টেলিপ্রম্পটার ২">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1a1c);--ink:light-dark(#10262a,#e8f1f1);--soft:light-dark(#4d666a,#9db4b6);--line:light-dark(#d3dfe0,#28403f);--side:light-dark(#0b4a50,#07292d);--red:#d9262e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Noto Sans Bengali",system-ui,sans-serif;overflow:hidden;-webkit-text-size-adjust:100%}
+button,input,textarea,select{font:inherit;color:inherit}
+button{min-height:44px;padding:6px 16px;border:1px solid var(--line);border-radius:10px;background:none;cursor:pointer;touch-action:manipulation}
+button.go{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
+:focus-visible{outline:3px solid #f2b430;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#edit{display:grid;grid-template-columns:260px minmax(0,1fr);height:100%}
+#side{background:var(--side);color:#fff;padding:18px 14px;display:flex;flex-direction:column;gap:12px;overflow:auto}
+#side h1{font-size:26px;line-height:1.3;margin:0 4px}
+#side button{border-color:#ffffff55}
+#list{display:grid;gap:4px}
+#list button{border:0;text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#list button[aria-current=true]{background:#fff;color:#0b4a50;font-weight:600}
+#sync{font-size:14px;margin:auto 4px 0;color:#cfe3e4}
+#main{display:flex;flex-direction:column;padding:16px 22px;gap:10px;height:100%}
+#top{display:flex;gap:10px;align-items:center}
+#title{flex:1;border:0;background:none;font-size:24px;font-weight:700;padding:4px 0;min-height:44px}
+#text{flex:1;width:100%;resize:none;border:1px solid var(--line);border-radius:12px;background:none;padding:16px 18px;font-size:19px;line-height:1.75}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#info{color:var(--soft);font-size:15px;margin-inline-end:auto}
+#tip{color:var(--soft);font-size:15px;margin:0}
+@media(max-width:700px){#edit{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}#side{padding:10px 14px;gap:8px}#side h1{font-size:20px}#list{display:flex;overflow-x:auto}#list button{flex:none;max-width:60vw}#sync{margin:0 4px}#main{padding:12px 14px}#tip{display:none}}
+</style>
+<div id="edit">
+  <nav id="side">
+    <h1>টেলিপ্রম্পটার ২</h1>
+    <button id="new">+ নতুন স্ক্রিপ্ট</button>
+    <div id="list"></div>
+    <p id="sync">এই ডিভাইসে সেভ হচ্ছে</p>
+  </nav>
+  <main id="main">
+    <div id="top"><input id="title" aria-label="স্ক্রিপ্টের নাম" placeholder="স্ক্রিপ্টের নাম"></div>
+    <textarea id="text" aria-label="স্ক্রিপ্ট" placeholder="এখানে স্ক্রিপ্ট লিখুন বা পেস্ট করুন"></textarea>
+    <p id="tip">[ব্র্যাকেটের] ভেতরের লেখা পড়ার সময় ছোট ও হলুদ দেখাবে, নিজের জন্য নোট রাখতে পারেন।</p>
+    <div class="row">
+      <span id="info"></span>
+      <button id="tk2" hidden>টেক</button>
+      <button class="logb">লগ</button>
+      <button id="del">মুছুন</button>
+      <button id="imp">ফাইল আনুন</button><input id="file" type="file" accept=".txt,.md,text/plain" hidden>
+      <button id="open" class="go">পড়া শুরু</button>
+    </div>
+  </main>
+</div>
+
+<style>
+#stage{position:fixed;inset:0;background:#000;color:#fff;--cue:#ffd23f;--ctl:#17191a;--cl:#3a4144;display:grid;grid-template-rows:minmax(0,1fr) auto;user-select:none;-webkit-user-select:none}
+#stage.light{background:#fff;color:#000;--cue:#8a5a00;--ctl:#eef2f2;--cl:#c3cecf}
+#view{position:relative;overflow:hidden}
+#win{position:absolute;top:0;bottom:0;left:50%;transform:translateX(-50%);width:var(--w,70%);overflow:hidden;touch-action:none;cursor:grab}
+.left #win{left:0;transform:none}.right #win{left:auto;right:0;transform:none}
+#roll{position:absolute;inset:0 34px auto;font-weight:600;line-height:1.5;will-change:transform;overflow-wrap:break-word}
+#roll p{margin:0 0 .55em}
+#roll i{font-style:normal;font-weight:500;font-size:.6em;color:var(--cue)}
+#mark{position:absolute;left:0;right:0;height:0;pointer-events:none}
+#mark::before,#mark::after{content:"";position:absolute;top:-13px;border:13px solid transparent}
+#mark::before{left:4px;border-left-color:var(--red)}#mark::after{right:4px;border-right-color:var(--red)}
+#shade{position:absolute;inset:0 0 auto;background:#000;opacity:.6;pointer-events:none}
+.light #shade{background:#fff}
+#cam{position:absolute;right:8px;bottom:12px;width:max(110px,14%);max-height:40%;border-radius:12px;background:#222;object-fit:contain;transform:scaleX(-1)}
+.right #cam{right:auto;left:16px}
+#lev{position:absolute;right:8px;bottom:2px;width:max(110px,14%);height:5px;border-radius:3px;background:#8886;overflow:hidden}.right #lev{right:auto;left:8px}#lev b{display:block;height:100%;width:0;background:#35c46a}#lev b.hot{background:#ff5a60}
+#count{position:absolute;inset:0;display:grid;place-items:center;font-size:200px;font-weight:700;color:var(--red);pointer-events:none}
+#count.low{padding-top:24%}
+#count b{background:#ffd23f;color:#1a1400;border-radius:22px;padding:0 44px;font-size:130px;line-height:1.5}
+#count.word b{font-size:min(110px,16vw)}
+.left #count.low,.right #count.low{place-items:end center;padding:16px}
+#clap{position:absolute;inset:0;display:grid;place-items:center;padding:24% 16px 0;touch-action:none;cursor:pointer}
+.left #clap,.right #clap{place-items:end center;padding:16px}
+#clap>div{background:#ffd23f;color:#1a1400;border-radius:22px;padding:22px 34px;text-align:center;display:grid;gap:6px;overflow:hidden;max-width:100%}
+#clap b{font-size:min(76px,10vw);line-height:1.35}
+#clap span{font-size:20px}
+#clap i{display:block;height:8px;border-radius:4px;background:#1a1400;transform-origin:0 50%}
+#msg{position:absolute;left:16px;right:16px;bottom:16px;margin:auto;max-width:620px;background:#ffd23f;color:#1a1400;border-radius:12px;padding:12px 16px;font-size:16px}
+#wk{border:0!important;background:#ffd23f!important;color:#1a1400;font-size:15px;line-height:1.5;text-align:start}
+#ctl{background:var(--ctl);padding:10px 14px;display:grid;gap:8px}
+#ctl .row{justify-content:center;gap:8px}
+#ctl button,#ctl select{border:1px solid var(--cl);border-radius:10px;min-height:44px;background:none;padding:4px 14px}
+#ctl button.go{background:var(--red);border-color:var(--red)}
+#ctl .step{display:flex;align-items:center;border:1px solid var(--cl);border-radius:10px;font-size:15px}
+#ctl .step button{border:0;min-width:44px;font-size:22px;padding:0}
+#ctl .step span{min-width:104px;text-align:center}
+#clock{min-width:112px;text-align:center;font-weight:600}
+.rec #clock{color:#ff5a60}
+#stage.rec .idle{display:none}
+@media(max-width:560px){#ctl{padding:8px 6px;gap:6px}#ctl .row{gap:6px}#ctl button,#ctl select{padding:4px 10px;font-size:15px}#ctl .step span{min-width:76px;font-size:14px}#ctl .step button{padding:0;font-size:22px}#clock{min-width:84px;font-size:15px}}
+@media(display-mode:standalone){#full{display:none}}
+#takes{position:fixed;inset:0;background:#000b;display:grid;place-items:center;padding:16px}
+#takes>div{background:var(--bg);color:var(--ink);border-radius:16px;padding:18px;width:min(640px,100%);max-height:92%;overflow:auto;display:grid;gap:12px}
+#takes h2{margin:0;font-size:22px}#takes video{width:100%;max-height:46vh;background:#000;border-radius:10px}
+.take{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:12px}
+#takes p{margin:0;font-size:15px;color:var(--soft)}
+#logs{position:fixed;inset:0;background:#000b;display:grid;place-items:center;padding:16px}
+#logs>div{background:var(--bg);color:var(--ink);border-radius:16px;padding:18px;width:min(760px,100%);max-height:92%;display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:12px}
+#logs h2{margin:0;font-size:22px;flex:1}
+#logs p{margin:0;font-size:15px}
+#logt{margin:0;overflow:auto;white-space:pre-wrap;font:14px/1.7 "Noto Sans Bengali",system-ui,sans-serif;border:1px solid var(--line);border-radius:10px;padding:10px 12px;user-select:text;-webkit-user-select:text}
+#big{position:fixed;left:16px;right:16px;top:20px;margin:auto;max-width:760px;background:var(--red);color:#fff;border-radius:16px;padding:18px 22px;font-size:26px;font-weight:600;line-height:1.5;z-index:9;cursor:pointer}
+#big small{display:block;font-size:15px;font-weight:400}
+</style>
+<section id="stage" hidden>
+  <div id="view">
+    <div id="win"><div id="roll"></div><div id="shade"></div><div id="mark"></div></div>
+    <video id="cam" playsinline muted autoplay hidden></video>
+    <div id="lev" hidden aria-hidden="true"><b></b></div>
+    <div id="count" hidden></div>
+    <div id="clap" hidden><div><b>একবার তালি দিন</b><span id="clapn"></span><i></i></div></div>
+    <div id="msg" role="status" hidden></div>
+  </div>
+  <div id="ctl">
+    <button id="wk" hidden></button>
+    <div class="row">
+      <button id="back" class="idle">← স্ক্রিপ্ট</button>
+      <button id="rew">শুরু থেকে</button>
+      <button id="play">চালান</button>
+      <span id="clock">০:০০</span>
+      <button id="camb" class="idle">ক্যামেরা চালু</button>
+      <button id="rec" class="go" hidden>● রেকর্ড</button>
+      <button id="tk" class="idle" hidden>টেক</button>
+      <button class="idle logb">লগ</button>
+    </div>
+    <div class="row">
+      <div class="step"><button data-k="wpm" data-d="-5" aria-label="গতি কমান">−</button><span id="v-wpm"></span><button data-k="wpm" data-d="5" aria-label="গতি বাড়ান">+</button></div>
+      <div class="step idle"><button data-k="size" data-d="-4" aria-label="অক্ষর ছোট">−</button><span id="v-size"></span><button data-k="size" data-d="4" aria-label="অক্ষর বড়">+</button></div>
+      <div class="step idle"><button data-k="width" data-d="-5" aria-label="সরু">−</button><span id="v-width"></span><button data-k="width" data-d="5" aria-label="চওড়া">+</button></div>
+      <div class="step idle"><button data-k="mic" data-d="-50" aria-label="আওয়াজ কমান">−</button><span id="v-mic"></span><button data-k="mic" data-d="50" aria-label="আওয়াজ বাড়ান">+</button></div>
+      <button id="clapb" class="idle"></button>
+      <div class="step idle"><button data-k="lead" data-d="-1" aria-label="স্ক্রল শুরুর আগের সময় কমান">−</button><span id="v-lead"></span><button data-k="lead" data-d="1" aria-label="স্ক্রল শুরুর আগের সময় বাড়ান">+</button></div>
+      <select id="side-sel" class="idle" aria-label="ক্যামেরা কোন দিকে"><option value="top">ক্যামেরা উপরে</option><option value="left">ক্যামেরা বাঁয়ে</option><option value="right">ক্যামেরা ডানে</option></select>
+      <button id="light" class="idle">সাদা পর্দা</button>
+      <button id="full" class="idle">ফুলস্ক্রিন</button>
+    </div>
+  </div>
+</section>
+<div id="takes" hidden><div><div class="row"><h2 style="flex:1">রেকর্ড করা টেক</h2><button id="tkx">বন্ধ</button></div><p>সেভ না করা টেক অ্যাপ বন্ধ করলেও এখানে থাকবে, তবে জায়গা নেয়। সেভ করা টেক এক দিন পরে এখান থেকে নিজে মুছে যাবে।</p><div id="tl"></div></div></div>
+<div id="logs" hidden><div><div class="row"><h2>লগ</h2><button id="logc">কপি করুন</button><button id="logd">মুছুন</button><button id="logx">বন্ধ</button></div><p id="logs1"></p><pre id="logt"></pre></div></div>
+<div id="big" role="alert" hidden></div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const bn=x=>String(x).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
+const mmss=s=>{s=Math.max(0,Math.round(s));return bn(Math.floor(s/60)+':'+String(s%60).padStart(2,'0'))};
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const SAMPLE={id:'sample',title:'নমুনা স্ক্রিপ্ট',text:`[ক্যামেরার দিকে তাকিয়ে, এক সেকেন্ড থেমে]
+এটা একটা নমুনা স্ক্রিপ্ট। লাল তীর দুটোর মাঝখানের লাইনটা পড়তে থাকুন, লেখা নিজে নিজেই উপরে উঠবে।
+
+পড়তে পড়তে গতি বেশি মনে হলে নিচের বোতামে কমিয়ে দিন। লেখার উপর একবার ছুঁলে থামবে, আবার ছুঁলে চলবে।
+
+আঙুল দিয়ে টেনে আগে বা পিছনে যাওয়া যায়।
+
+[এখানে একটু হাসি]
+তৈরি হলে এই লেখা মুছে নিজের স্ক্রিপ্ট পেস্ট করুন।`};
+
+/* scripts: local copy first, synced through db when available */
+let S=load('tp2.scripts',[]),cur=load('tp2.cur',null),db=null;
+
+/* log: kept in localStorage so it survives a crash; the same line repeating is counted, not repeated */
+let L=load('tp2.log',[]);
+function log(m){
+  const now=Date.now(),e=L[L.length-1];
+  if(e&&e.m===m&&now-e.z<15000){e.z=now;e.c=(e.c||1)+1}
+  else{L.push({t:now,z:now,m,r:recAt&&rec?now-recAt:0});if(L.length>500)L=L.slice(-400)}
+  store('tp2.log',L);if(!$('logs').hidden)drawLog()}
+const hms=t=>{const d=new Date(t),p=(x,n=2)=>String(x).padStart(n,'0');return bn(p(d.getDate())+'/'+p(d.getMonth()+1)+' '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds())+'.'+Math.floor(d.getMilliseconds()/100))};
+const logText=()=>L.map(e=>hms(e.t)+'  '+(e.r?'[রেকর্ড '+mmss(e.r/1000)+'] ':'')+e.m+(e.c?' ×'+bn(e.c)+', শেষ '+hms(e.z).slice(6):'')).join('\n');
+function drawLog(){$('logs1').textContent=wakeState();$('logt').textContent=logText()||'এখনও কিছু নেই';$('logt').scrollTop=1e9}
+document.querySelectorAll('.logb').forEach(b=>b.onclick=()=>{$('logs').hidden=false;drawLog()});
+$('logx').onclick=()=>$('logs').hidden=true;
+$('logd').onclick=()=>{L=[];store('tp2.log',L);drawLog()};
+$('logc').onclick=async()=>{const t=wakeState()+'\n'+logText();let ok=true;
+  try{await navigator.clipboard.writeText(t)}catch{const g=getSelection();g.selectAllChildren($('logt'));ok=document.execCommand('copy')}
+  $('logc').textContent=ok?'কপি হয়েছে':'কপি হয়নি';setTimeout(()=>$('logc').textContent='কপি করুন',2000)};
+addEventListener('error',e=>log('error: '+(e.message||e.type)+(e.lineno?' (লাইন '+bn(e.lineno)+')':'')));
+addEventListener('unhandledrejection',e=>log('error: '+(e.reason?.name||'')+' '+(e.reason?.message||e.reason)));
+
+/* version 1's scripts are copied once and only read, never written */
+function from1(){
+  if(load('tp2.from1',null))return;
+  const a=load('tp.scripts',null);if(!Array.isArray(a)||!a.length)return;
+  const add=a.filter(x=>x&&x.id&&!S.some(y=>y.id===x.id)).map(x=>({id:x.id,title:x.title||'',text:x.text||'',updated:x.updated||Date.now()}));
+  S=[...S,...add];cur=cur??load('tp.cur',null);store('tp2.scripts',S);store('tp2.cur',cur);store('tp2.from1',Date.now());
+  log('ভার্সন ১ থেকে স্ক্রিপ্ট কপি হয়েছে: '+bn(add.length))}
+const get=()=>S.find(s=>s.id===cur)||S[0]||SAMPLE;
+const keep=()=>{store('tp2.scripts',S);store('tp2.cur',cur)};
+const words=t=>(t.replace(/\[[^\]]*\]/g,' ').match(/[^\s।,.!?;:"'()]+/g)||[]).length;
+function drawList(){
+  $('list').replaceChildren(...(S.length?S:[SAMPLE]).map(s=>{const b=document.createElement('button');b.textContent=s.title||'নামহীন';b.setAttribute('aria-current',s.id===get().id);b.onclick=()=>{cur=s.id;keep();show()};return b}));
+}
+function info(){const n=words($('text').value);$('info').textContent=bn(n)+' শব্দ, প্রায় '+mmss(n/P.wpm*60)+' মিনিট'}
+function show(){const s=get();$('title').value=s.title;$('text').value=s.text;$('del').textContent='মুছুন';drawList();info()}
+function add(title,text){const s={id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),title,text,updated:Date.now(),dirty:true};S.unshift(s);cur=s.id;keep();show();push(s);return s}
+let timer={};
+function push(s){clearTimeout(timer[s.id]);timer[s.id]=setTimeout(async()=>{
+  if(!db||!S.includes(s))return;const at=s.updated;
+  try{await db.doc('scripts/'+s.id).set({title:s.title,text:s.text,updated:at});if(s.updated===at){s.dirty=false;keep()}$('sync').textContent='সব ডিভাইসে সেভ হয়েছে'}
+  catch{$('sync').textContent='এই ডিভাইসে সেভ আছে, সিঙ্ক হয়নি'}},900)}
+function edited(){
+  let s=S.find(x=>x.id===get().id);
+  if(!s){s={id:'s'+Date.now().toString(36),title:'',text:''};S.unshift(s);cur=s.id}
+  s.title=$('title').value;s.text=$('text').value;s.updated=Date.now();s.dirty=true;keep();drawList();info();push(s)}
+$('title').oninput=$('text').oninput=edited;
+$('new').onclick=()=>{add('নতুন স্ক্রিপ্ট','');$('text').focus()};
+$('imp').onclick=()=>$('file').click();
+$('file').onchange=async e=>{const f=e.target.files[0];if(f)add(f.name.replace(/\.\w+$/,''),await f.text());e.target.value=''};
+$('del').onclick=async()=>{
+  const s=S.find(x=>x.id===get().id);if(!s)return;
+  if($('del').textContent==='মুছুন'){$('del').textContent='নিশ্চিত? মুছে দিন';setTimeout(()=>$('del').textContent='মুছুন',3500);return}
+  S=S.filter(x=>x!==s);cur=S[0]?.id??null;keep();show();
+  if(db)try{await db.doc('scripts/'+s.id).delete()}catch{}};
+/* prompter */
+const phone=Math.min(innerWidth,innerHeight)<560;
+const P=Object.assign({wpm:110,size:phone?32:52,width:phone?100:70,side:'top',light:false,mic:250,clap:true,lead:3},load('tp2.prefs',null)??load('tp.prefs',{}));
+const LIM={wpm:[40,260],size:[24,120],width:[30,100],mic:[100,600],lead:[1,5]};
+const stage=$('stage'),roll=$('roll'),win=$('win');
+let amp=null,pos=0,src=[],bit=[],fit='',lo=0,hi=-1,base=0,vh=1,H=1,W=1,line=0,running=false,last=0;
+function layout(){
+  const f=pos/H;
+  stage.className=[P.side,P.light?'light':'',rec?'rec':''].join(' ');
+  stage.style.setProperty('--w',P.width+'%');roll.style.fontSize=P.size+'px';
+  measure();
+  line=P.side==='top'?Math.max(P.size*1.6,win.clientHeight*.2):win.clientHeight*.5;
+  pos=f*H;$('mark').style.top=line+'px';$('shade').style.height=line-P.size*.8+'px';
+  $('v-wpm').textContent='গতি '+bn(P.wpm);$('v-size').textContent='অক্ষর '+bn(P.size);$('v-width').textContent='চওড়া '+bn(P.width)+'%';
+  $('v-lead').textContent='আগে '+bn(P.lead)+' সে.';$('clapb').textContent=P.clap?'তালি চালু':'তালি বন্ধ';$('v-mic').textContent='আওয়াজ '+bn(P.mic)+'%';if(amp)amp.gain.value=P.mic/100;$('side-sel').value=P.side;$('light').textContent=P.light?'কালো পর্দা':'সাদা পর্দা';paint()}
+/* All paragraphs are laid out once to get their places, then only those within a screen of the
+   visible part stay in the page. #roll is one GPU layer, so this keeps it about three screens tall. */
+function measure(){
+  vh=win.clientHeight||1;const f=[P.size,win.clientWidth].join();if(f===fit)return;fit=f;
+  roll.replaceChildren(...src.map(p=>p.cloneNode(true)));
+  for(const p of [...roll.children])if(p.offsetHeight>vh)split(p);
+  const t=roll.getBoundingClientRect().top;
+  bit=[...roll.children].map(e=>{const b=e.getBoundingClientRect();return{e,a:b.top-t,z:b.bottom-t}});
+  H=Math.max(1,roll.offsetHeight);lo=0;hi=-1}
+// a paragraph taller than the screen is cut where a line already starts, so no line moves
+function split(p){
+  const g=document.createRange(),L0=p.getBoundingClientRect(),cuts=[];let from=L0.top;
+  const w=document.createTreeWalker(p,NodeFilter.SHOW_TEXT);
+  for(let n;n=w.nextNode();){if(n.parentNode!==p)continue;
+    for(const m of n.data.matchAll(/\S+/g)){g.setStart(n,m.index);g.setEnd(n,m.index+1);const b=g.getBoundingClientRect();
+      if(b.left-L0.left<2&&b.top-from>vh*.4){cuts.push([n,m.index]);from=b.top}}}
+  if(!cuts.length)return;
+  const out=[];g.setStart(p,0);
+  for(const c of [...cuts,null]){c?g.setEnd(...c):g.setEnd(p,p.childNodes.length);const q=document.createElement('p');q.append(g.cloneContents());if(c){q.style.margin=0;g.setStart(...c)}out.push(q)}
+  p.replaceWith(...out)}
+function near(){
+  if(!bit.length)return roll.replaceChildren();
+  const a=pos+P.size*.75-line,z=a+vh,e=bit.length-1;
+  if(hi>=0&&(lo===0||bit[lo].a<=a-vh*.25)&&(hi===e||bit[hi].z>=z+vh*.25)&&bit[lo].a>=a-vh*3&&bit[hi].z<=z+vh*3)return;
+  lo=bit.findIndex(b=>b.z>=a-vh);if(lo<0)lo=e;hi=lo;while(hi<e&&bit[hi+1].a<=z+vh)hi++;
+  base=bit[lo].a;roll.replaceChildren(...bit.slice(lo,hi+1).map(b=>b.e))}
+function paint(){pos=Math.min(H,Math.max(0,pos));near();roll.style.transform=`translateY(${line-P.size*.75-pos+base}px)`;
+  $('clock').textContent=rec?'● '+mmss((Date.now()-recAt)/1000):'বাকি '+mmss((1-pos/H)*W/P.wpm*60)}
+function run(on){running=on;last=0;$('play').textContent=on?'থামান':'চালান';if(on)requestAnimationFrame(tick)}
+function tick(t){if(!running)return;if(last)pos+=Math.min(.1,(t-last)/1000)*H/W*P.wpm/60;last=t;paint();if(pos>=H)return run(false);requestAnimationFrame(tick)}
+setInterval(()=>{if(rec)paint()},500);
+function build(){
+  const s=get();W=Math.max(1,words(s.text));fit='';
+  src=[...s.text.split(/\n+/).filter(l=>l.trim()).map(l=>{const p=document.createElement('p');
+    l.replace(/^#+\s*/,'').split(/(\[[^\]]*\])/).forEach(x=>{if(!x)return;if(x[0]==='['){const i=document.createElement('i');i.textContent=x;p.append(i)}else p.append(x)});return p})]}
+/* keep the screen on: ask again whenever it is released, and say so when it cannot be had */
+const home=navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;
+// before iPadOS 18.4 a Home Screen app is told "granted" but the screen still sleeps (WebKit bug 254545);
+// shape() arrived in the same release, so it tells the versions apart
+const dud=home&&navigator.standalone!==undefined&&!CSS.supports('clip-path','shape(from 0 0,line to 1px 1px)');
+let wake=null,wakeBusy=false,wakeN=0,wakeT,wakeOff=0,wakeHide=false,wakeErr='';
+const wakeState=()=>'পর্দা জাগিয়ে রাখা: '+(stage.hidden?'পড়ার পর্দা খুললে চালু হবে':wake?(dud?'চালু দেখাচ্ছে, কিন্তু এই iPadOS-এ কাজ করে না':'চালু'):'বন্ধ'+(wakeErr?' ('+wakeErr+')':''))+(home?'। হোম স্ক্রিন অ্যাপ।':'। ব্রাউজারে খোলা।');
+function wakeUi(){
+  const bad=!stage.hidden&&!wakeHide&&(dud||(!wake&&wakeOff&&Date.now()-wakeOff>1500));
+  if($('wk').hidden===!bad)return;
+  $('wk').hidden=!bad;
+  if(bad)$('wk').textContent=(dud?'এই iPadOS-এ হোম স্ক্রিনের অ্যাপ পর্দা জাগিয়ে রাখতে পারে না, ১৮.৪ থেকে পারে। iPadOS আপডেট করুন, নয়তো ':'পর্দা জাগিয়ে রাখা যাচ্ছে না, মাঝপথে কালো হতে পারে। ')+'Settings > Display & Brightness > Auto-Lock > Never করে নিন। (ছুঁলে এই লেখা সরবে)';
+  layout()}
+$('wk').onclick=()=>{wakeHide=true;wakeUi()};
+function wakeLost(){
+  wakeOff=wakeOff||Date.now();clearTimeout(wakeT);if(stage.hidden||document.hidden)return;
+  wakeT=setTimeout(()=>awake(),Math.min(10000,300*2**wakeN++));setTimeout(wakeUi,1600)}
+async function awake(){
+  if(stage.hidden||document.hidden||wakeBusy)return;wakeBusy=true;
+  try{
+    if(!navigator.wakeLock)throw{name:'এই ব্রাউজারে নেই'};
+    const w=await navigator.wakeLock.request('screen'),old=wake;
+    w.addEventListener('release',()=>{if(wake!==w)return;wake=null;log('wake lock release হয়েছে, পেজ '+(document.hidden?'hidden':'visible'));wakeLost()});
+    wake=w;wakeN=0;wakeOff=0;wakeErr='';clearTimeout(wakeT);log('wake lock পাওয়া গেছে');old?.release().catch(()=>{});
+    if(stage.hidden)asleep();
+  }catch(e){wakeErr=e?.name||'error';log('wake lock পাওয়া যায়নি: '+wakeErr);if(!wake)wakeLost()}
+  wakeBusy=false;wakeUi()}
+function asleep(){clearTimeout(wakeT);const w=wake;wake=null;wakeOff=0;wakeHide=false;w?.release().catch(()=>{});$('wk').hidden=true}
+let hidAt=0;
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){hidAt=Date.now();return log('পেজ hidden')}
+  const gone=hidAt?(Date.now()-hidAt)/1000:0;log('পেজ visible, '+bn(gone.toFixed(1))+' সেকেন্ড পরে');beat=Date.now();
+  if(stage.hidden)return;wakeN=0;awake();if(ac&&ac.state!=='running')ac.resume().catch(()=>{});
+  if(rec)big('পর্দা '+bn(Math.round(gone))+' সেকেন্ড বন্ধ ছিল। এই টেকে ওখানে ফাঁক থাকতে পারে।')});
+addEventListener('pagehide',()=>log('অ্যাপ বন্ধ বা পেছনে গেল (pagehide)'));
+/* two silent failures: the page itself asleep, or the page awake but nothing being drawn */
+let beat=Date.now(),drawn=0,stuck=false;
+setInterval(()=>{
+  const now=Date.now(),gap=now-beat;beat=now;
+  if(stage.hidden||document.hidden){drawn=0;return}
+  if(gap>4000)log('পেজ '+bn(Math.round(gap/1000))+' সেকেন্ড থেমে ছিল');
+  else if(drawn&&now-drawn>3000&&!stuck){stuck=true;log('পেজ চলছে, কিন্তু পর্দা আঁকা থেমে আছে')}
+  if(!drawn||gap>4000)drawn=now;
+  if(!stuck||now-drawn>1000)requestAnimationFrame(()=>{drawn=Date.now();if(stuck){stuck=false;log('পর্দা আঁকা আবার শুরু')}})
+},1000);
+stage.addEventListener('pointerdown',()=>{log('পর্দায় ছোঁয়া');if(!wake)awake()},true);
+$('open').onclick=()=>{build();stage.hidden=false;pos=0;layout();awake();document.fonts?.ready.then(()=>{fit='';layout()});document.activeElement?.blur()};
+$('back').onclick=()=>{run(false);camOff();stage.hidden=true;note('');intro();asleep();show()};
+$('rew').onclick=()=>{pos=0;paint()};
+$('play').onclick=()=>{if(phase==='clap')return clapEnd?.('tap');if(phase)return;if(!running&&pos>=H)pos=0;run(!running)};
+document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>adj(b.dataset.k,+b.dataset.d));
+function adj(k,d){P[k]=Math.min(LIM[k][1],Math.max(LIM[k][0],P[k]+d));store('tp2.prefs',P);layout();info()}
+$('side-sel').onchange=e=>{P.side=e.target.value;store('tp2.prefs',P);layout()};
+$('clapb').onclick=()=>{P.clap=!P.clap;store('tp2.prefs',P);layout()};
+$('light').onclick=()=>{P.light=!P.light;store('tp2.prefs',P);layout()};
+$('full').onclick=async()=>{const d=document,e=d.documentElement;try{if(d.fullscreenElement||d.webkitFullscreenElement)await(d.exitFullscreen||d.webkitExitFullscreen).call(d);else await(e.requestFullscreen||e.webkitRequestFullscreen).call(e)}catch{note('এখানে ফুলস্ক্রিন পাওয়া যাচ্ছে না।',4000)}};
+let drag=null;
+win.onpointerdown=e=>{drag={y:e.clientY,p:pos,moved:false,was:running};win.setPointerCapture(e.pointerId)};
+win.onpointermove=e=>{if(!drag)return;const d=e.clientY-drag.y;if(Math.abs(d)>8&&!drag.moved){drag.moved=true;run(false)}if(drag.moved){pos=drag.p-d;paint()}};
+win.onpointerup=()=>{if(!drag)return;const d=drag;drag=null;if(!d.moved)$('play').onclick();else if(d.was)run(true)};
+win.onpointercancel=()=>{if(drag?.moved&&drag.was)run(true);drag=null};
+win.onwheel=e=>{pos+=e.deltaY;paint()};
+addEventListener('resize',()=>{if(!stage.hidden)layout()});
+addEventListener('keydown',e=>{if(stage.hidden||!$('takes').hidden||!$('logs').hidden||e.target.tagName==='SELECT')return;
+  const a={' ':()=>$('play').onclick(),ArrowUp:()=>adj('wpm',5),ArrowDown:()=>adj('wpm',-5),PageUp:()=>{pos-=win.clientHeight*.4;paint()},PageDown:()=>{pos+=win.clientHeight*.4;paint()},Home:()=>$('rew').onclick()}[e.key];
+  if(a){e.preventDefault();a()}});
+
+/* camera and recording */
+let ac=null,out=null,stream=null,rec=null,recAt=0,phase='',seq=0,takes=[],noteT,ear=null;
+function note(t,ms){clearTimeout(noteT);$('msg').textContent=t;$('msg').hidden=!t;if(ms)noteT=setTimeout(()=>note(''),ms)}
+function big(t){$('big').textContent=t;const s=document.createElement('small');s.textContent='ছুঁলে সরবে';$('big').append(s);$('big').hidden=!t}
+$('big').onclick=()=>big('');
+// mic -> gain -> limiter -> recorder; the limiter keeps loud words from distorting
+function micOn(){
+  try{ac=new (window.AudioContext||window.webkitAudioContext)();ac.resume().catch(()=>{});
+    const src=ac.createMediaStreamSource(new MediaStream(stream.getAudioTracks())),lim=ac.createDynamicsCompressor(),an=ac.createAnalyser(),buf=new Uint8Array(2048),me=ac;
+    amp=ac.createGain();amp.gain.value=P.mic/100;out=ac.createMediaStreamDestination();
+    lim.threshold.value=-6;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.003;lim.release.value=.2;an.fftSize=2048;
+    ear=ac.createAnalyser();ear.fftSize=8192;src.connect(ear); // the clap listener hears the plain mic, beside the recorded path
+    ac.onstatechange=()=>log('আওয়াজের অংশ: '+me.state);
+    src.connect(amp).connect(lim);lim.connect(out);lim.connect(an);$('lev').hidden=false;
+    const bar=$('lev').firstChild,id=setInterval(()=>{if(ac!==me)return clearInterval(id);an.getByteTimeDomainData(buf);let m=0;for(const x of buf)m=Math.max(m,Math.abs(x-128)/128);
+      bar.style.width=Math.max(0,Math.min(100,100+20*Math.log10(m||1e-4)*2))+'%';bar.className=m>.92?'hot':''},100);
+  }catch{micOff()}}
+function micOff(){if(ac)ac.onstatechange=null;ear=null;ac?.close?.().catch(()=>{});ac=amp=out=null;$('lev').hidden=true}
+// falls back to the plain microphone if the boost is not running
+const source=()=>out&&ac.state==='running'?new MediaStream([...stream.getVideoTracks(),...out.stream.getAudioTracks()]):stream;
+function camOff(){micOff();stream?.getTracks().forEach(t=>t.stop());stream=null;$('cam').srcObject=null;$('cam').hidden=true;$('rec').hidden=true;$('camb').textContent='ক্যামেরা চালু'}
+$('camb').onclick=async()=>{
+  if(stream)return camOff();
+  note('ক্যামেরা ও মাইকের অনুমতি চাওয়া হচ্ছে। "Allow" চাপুন।');
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}},audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    $('cam').srcObject=stream;micOn();$('cam').hidden=false;$('cam').play().catch(()=>{});$('rec').hidden=false;$('camb').textContent='ক্যামেরা বন্ধ';note('');
+    log('ক্যামেরা চালু: '+(v=>bn((v.width||'?')+'×'+(v.height||'?')))(stream.getVideoTracks()[0].getSettings?.()||{}));space();
+    stream.getTracks().forEach(watch);
+    stream.getVideoTracks()[0].onended=()=>{log('ক্যামেরা track শেষ (ended)');if(rec)stopRec();camOff();note('ক্যামেরা বন্ধ হয়ে গেছে। আবার চালু করুন।')};
+  }catch(e){stream=null;log('ক্যামেরা পাওয়া যায়নি: '+e?.name);
+    note(e?.name==='NotFoundError'?'ক্যামেরা বা মাইক পাওয়া যায়নি।':'ক্যামেরা পাওয়া গেল না। অনুমতি চাইলে Allow দিন, বা Settings থেকে ক্যামেরা ও মাইক চালু করুন। আপাতত শুধু টেলিপ্রম্পটার হিসেবে চলবে।')}};
+// a muted track sends black frames or silence without ending, so nothing else reports it
+function watch(t){
+  const what=t.kind==='video'?'ক্যামেরা':'মাইক';let id;
+  t.onmute=()=>{log(what+' track mute');clearTimeout(id);id=setTimeout(()=>{
+    if(!t.muted||t.readyState!=='live'||!stream?.getTracks().includes(t))return;
+    log(what+' ২ সেকেন্ডের বেশি mute');const was=rec;if(was)stopRec();
+    big((t.kind==='video'?'ক্যামেরার ছবি আসছে না।':'মাইকের শব্দ আসছে না।')+(was?' রেকর্ড থামানো হলো, এতটা পর্যন্ত টেক রাখা আছে।':'')+' ক্যামেরা বন্ধ করে আবার চালু করুন।')},2000)};
+  t.onunmute=()=>{log(what+' track unmute');clearTimeout(id)}}
+async function space(){try{const e=await navigator.storage.estimate(),left=(e.quota-e.usage)/1e9;log('অ্যাপের জন্য খালি জায়গা প্রায় '+bn(left.toFixed(1))+' GB');
+  if(left<2)note('জায়গা কম, প্রায় '+bn(Math.max(0,Math.floor(left*1000/93)))+' মিনিট রেকর্ড হবে। সেভ করা পুরনো টেক বাদ দিন।',9000)}catch{}}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+/* takes live in IndexedDB, one second at a time, so memory stays low and a crash loses at most the last second */
+let dbp=null;
+const openDb=()=>dbp??=new Promise((ok,no)=>{const q=indexedDB.open('tp2',1);
+  q.onupgradeneeded=()=>{q.result.createObjectStore('takes',{keyPath:'id'});q.result.createObjectStore('bits')};
+  q.onsuccess=()=>{q.result.onclose=()=>{dbp=null};ok(q.result)};q.onerror=()=>no(q.error)});
+const tx1=async(store,mode,f)=>{const d=await openDb();return new Promise((ok,no)=>{const t=d.transaction(store,mode);let q;t.oncomplete=()=>ok(q?.result);t.onabort=t.onerror=()=>no(t.error||q?.error);q=f(t.objectStore(store))})};
+// Safari can drop the connection while the iPad sleeps, so a failed call reopens it and tries once more
+const tx=async(...a)=>{try{return await tx1(...a)}catch(e){dbp=null;return tx1(...a)}};
+const span=id=>IDBKeyRange.bound([id],[id,[]]);
+const meta=t=>tx('takes','readwrite',s=>s.put({id:t.id,n:t.n,name:t.name,ext:t.ext,mime:t.mime,at:t.at,sec:t.sec,size:t.size,read:t.read,done:t.done,saved:t.saved,savedAt:t.savedAt,back:t.back}));
+const forget=async t=>{await tx('bits','readwrite',s=>s.delete(span(t.id)));await tx('takes','readwrite',s=>s.delete(t.id))};
+async function keepBit(t,i,b){
+  const put=v=>tx('bits','readwrite',s=>s.put(v,[t.id,i]));
+  try{try{await put(b)}catch{await put(await b.arrayBuffer())}t.mem.delete(i);await meta(t)}
+  catch(e){if(!t.loose){t.loose=true;log('টুকরো ডিস্কে রাখা যায়নি: '+e?.name);note('টেকের বাকিটা মেমোরিতে থাকছে। শেষ হলেই সেভ করুন, তার আগে অ্যাপ বন্ধ করবেন না।')}}}
+async function gather(t){
+  const m=new Map();
+  try{await tx('bits','readonly',s=>{const q=s.openCursor(span(t.id));q.onsuccess=()=>{const c=q.result;if(!c)return;m.set(c.key[1],c.value instanceof Blob?c.value:new Blob([c.value]));c.continue()}})}
+  catch(e){log('টেক পড়া যায়নি: '+e?.name);if(!t.mem?.size)throw e}
+  t.mem?.forEach((b,i)=>m.set(i,b));t.bits=m.size;
+  return new Blob([...m.keys()].sort((a,b)=>a-b).map(i=>m.get(i)),{type:t.mime})}
+async function restore(){
+  let found=0;
+  try{for(const t of (await tx('takes','readonly',s=>s.getAll())).sort((a,b)=>b.at-a.at)){
+    if(takes.some(x=>x.id===t.id)||rec&&t.id===rec.take?.id)continue;
+    if(t.saved&&Date.now()-t.savedAt>864e5){await forget(t);continue}
+    t.blob=await gather(t);if(!t.blob.size){await forget(t);continue}
+    if(!t.done){found++;t.done=t.back=true;t.sec=t.sec||t.bits;t.size=t.blob.size;await meta(t);log('আগের টেক উদ্ধার হয়েছে, প্রায় '+mmss(t.sec))}
+    t.url=URL.createObjectURL(t.blob);takes.push(t)}
+  }catch(e){log('পুরনো টেক খোলা যায়নি: '+e?.name)}
+  takes.sort((a,b)=>b.at-a.at);drawTakes();if(found&&stage.hidden)$('takes').hidden=false}
+
+/* clap: a sudden, short, sharp sound. Works on 5 ms frames of the plain microphone */
+function clapEar(fs){
+  const N=Math.round(fs*.005),F=[];let e=0,d=0,k=0,p=0,x0=0,at=-1;
+  return s=>{for(const x of s){
+    e+=x*x;d+=(x-x0)*(x-x0);x0=x;p=Math.max(p,Math.abs(x));if(++k<N)continue;
+    F.push({e:e/N,d:d/N,p});e=d=k=p=0;const n=F.length-1,rms=(a,b)=>{let t=0;for(let i=a;i<=b;i++)t+=F[i].e;return Math.sqrt(t/(b-a+1))};
+    if(at<0){if(n>=20&&F[n].p>.05&&Math.sqrt(F[n].e)>4*rms(n-13,n-3)+.002)at=n;continue}
+    if(n<at+32)continue;
+    let top=0,te=0,td=0,wide=0;for(let i=at;i<at+6;i++){top=Math.max(top,F[i].e);te+=F[i].e;td+=F[i].d}
+    let later=0;for(let i=at+6;i<=n;i++)later=Math.max(later,F[i].e);
+    for(let i=at;i<=n;i++)if(F[i].e>top*.25)wide++;
+    const pitch=Math.sqrt(td/te)*fs/6.283,ok=pitch>300&&wide<=9&&later<top*.7&&rms(n-8,n)<.32*Math.sqrt(top);
+    at=-1;if(ok)return true}return false}}
+let clapEnd=null;
+function clapWait(){return new Promise(ok=>{
+  const live=ear&&ac?.state==='running',t0=performance.now();let last=live?ac.currentTime:0,timer;
+  const hear=live&&clapEar(ac.sampleRate),buf=live&&new Float32Array(ear.fftSize),bar=$('clap').querySelector('i');
+  $('clapn').textContent=live?'শব্দ ধরা পড়লে নিজে এগোবে। না এগোলে পর্দায় ছুঁন।':'তালি দিয়ে পর্দায় ছুঁন।';$('clap').hidden=false;
+  const end=how=>{clearInterval(timer);clapEnd=null;$('clap').hidden=true;ok(how)};clapEnd=end;
+  timer=setInterval(()=>{
+    const left=1-(performance.now()-t0)/6000;bar.style.transform=`scaleX(${Math.max(0,left)})`;
+    if(live){const now=ac.currentTime,n=Math.min(buf.length,Math.round((now-last)*ac.sampleRate));last=now;if(n>0){ear.getFloatTimeDomainData(buf);if(hear(buf.subarray(buf.length-n)))return end('clap')}}
+    if(left<=0)end('auto')},25)})}
+$('clap').onpointerdown=e=>{e.preventDefault();clapEnd?.('tap')};
+// ends whatever part of the opening is on the screen
+function intro(){seq++;phase='';clapEnd?.('stop');$('count').hidden=true}
+function show1(t,low){const b=document.createElement(low?'b':'span');b.textContent=t;$('count').replaceChildren(b);$('count').className=(/[০-৯]/.test(t)?'':'word')+(low?' low':'');$('count').hidden=false}
+$('rec').onclick=async()=>{
+  if(rec)return stopRec();if(phase||!stream)return;
+  if(!window.MediaRecorder)return note('এই ব্রাউজারে ভিডিও রেকর্ড করা যায় না।');
+  const me=++seq;phase='count';run(false);awake();ac?.resume?.().catch(()=>{});if(pos>=H)pos=0;paint();
+  for(let i=3;i;i--){show1(bn(i));await wait(1000);if(seq!==me)return}
+  $('count').hidden=true;if(!stream||stage.hidden){phase='';return}
+  try{
+    const type=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+    const r=new MediaRecorder(source(),{...(type?{mimeType:type}:{}),videoBitsPerSecond:12e6,audioBitsPerSecond:192e3}),at=Date.now();
+    const t={id:'t'+at,n:Math.max(0,...takes.map(x=>x.n))+1,name:get().title,mime:(r.mimeType||type||'video/mp4').split(';')[0],at,sec:0,size:0,done:false,saved:false,mem:new Map()};
+    t.ext=/webm/.test(t.mime)?'webm':'mp4';let q=meta(t).catch(e=>log('টেকের তালিকা রাখা যায়নি: '+e?.name)),i=0;
+    r.ondataavailable=e=>{if(!e.data.size)return;const k=i++,b=e.data;t.size+=b.size;t.sec=(Date.now()-at)/1000;t.mem.set(k,b);q=q.then(()=>keepBit(t,k,b))};
+    r.onerror=e=>{log('রেকর্ডার error: '+(e.error?.name||''));note('রেকর্ডিংয়ে সমস্যা হয়েছে।');stopRec()};
+    r.onstop=async()=>{
+      t.sec=(Date.now()-at)/1000;log('রেকর্ড শেষ');rec=null;intro();run(false);$('rec').textContent='● রেকর্ড';layout();
+      if(!t.size){forget(t).catch(()=>{});return note('কিছু রেকর্ড হয়নি, আবার চেষ্টা করুন।')}
+      phase='save';note('টেক গোছানো হচ্ছে');await q;
+      try{t.blob=await gather(t);if(t.blob.size!==t.size)log('টেকের মাপ মেলেনি: '+bn(t.blob.size)+' / '+bn(t.size));
+        t.done=true;t.url=URL.createObjectURL(t.blob);takes.unshift(t);meta(t).catch(()=>{});phase='';note('');drawTakes();$('takes').hidden=false;
+      }catch{phase='';note('');big('টেকটা iPad-এর ভেতরে আছে, কিন্তু এখনই খোলা গেল না। অ্যাপ বন্ধ করে আবার খুলুন, টেকের তালিকায় আসবে।')}};
+    r.start(1000);rec=r;r.take=t;recAt=at;$('rec').textContent='■ শেষ';layout();log('রেকর্ড শুরু');
+    // the first line waits at the arrows: clap, then a short lead-in, then the text moves
+    if(P.clap){phase='clap';const how=await clapWait();if(seq!==me)return;log({clap:'তালি ধরা পড়েছে',tap:'ছুঁয়ে এগোনো হয়েছে',auto:'৬ সেকেন্ডে নিজে এগিয়েছে'}[how])}
+    phase='lead';for(let k=P.lead;k;k--){show1(k>1?bn(k-1):'পড়ুন',1);await wait(1000);if(seq!==me)return}
+    intro();t.read=(Date.now()-at)/1000;log('স্ক্রল শুরু');run(true);
+  }catch(e){log('রেকর্ড শুরু হয়নি: '+e?.name);rec=null;intro();layout();note('রেকর্ডিং শুরু করা গেল না।')}};
+function stopRec(){intro();if(rec&&rec.state!=='inactive')rec.stop()}
+function drawTakes(){
+  for(const b of [$('tk'),$('tk2')]){b.hidden=!takes.length;b.textContent='টেক ('+bn(takes.length)+')'}
+  $('tl').replaceChildren(...takes.map(t=>{
+    const d=document.createElement('div'),v=document.createElement('video'),r=document.createElement('div'),l=document.createElement('span'),s=document.createElement('button'),x=document.createElement('button');
+    d.className='take';r.className='row';v.src=t.url;v.controls=true;v.playsInline=true;v.preload='metadata';
+    l.style.marginInlineEnd='auto';l.textContent='টেক '+bn(t.n)+', '+mmss(t.sec)+', '+bn((t.blob.size/1e6).toFixed(0))+' MB'+(t.read?', পড়া শুরু '+mmss(t.read):'')+(t.back?', উদ্ধার করা':'')+(t.saved?', সেভ হয়েছে':t.loose?', শুধু মেমোরিতে':'');
+    s.className='go';s.textContent='সেভ করুন';s.onclick=()=>save(t,l);
+    x.textContent='বাদ দিন';x.onclick=()=>{if(x.textContent==='বাদ দিন'&&!t.saved){x.textContent='নিশ্চিত?';return}URL.revokeObjectURL(t.url);takes=takes.filter(y=>y!==t);forget(t).catch(()=>{});drawTakes();if(!takes.length)$('takes').hidden=true};
+    r.append(l,x,s);d.append(v,r);return d}))}
+async function save(t,l){
+  const filename=((t.name||'video').replace(/[\\/:*?"<>|]/g,' ').trim()||'video')+' take '+t.n+'.'+t.ext;
+  try{const f=new File([t.blob],filename,{type:t.blob.type});
+    if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]}))await navigator.share({files:[f]});
+    else{const a=document.createElement('a');a.href=t.url;a.download=filename;a.click()}
+    t.saved=true;t.savedAt=Date.now();meta(t).catch(()=>{});log('টেক সেভ হয়েছে');drawTakes();
+  }catch(e){log('সেভ হয়নি: '+e?.name);l.textContent=e?.name==='AbortError'?'সেভ বাতিল হয়েছে':'সেভ হয়নি ('+(e?.name||'error')+')। আবার চেষ্টা করুন, টেকটা এখনও আছে।'}}
+$('tk').onclick=$('tk2').onclick=()=>$('takes').hidden=false;
+$('tkx').onclick=()=>{document.querySelectorAll('#tl video').forEach(v=>v.pause());$('takes').hidden=true};
+addEventListener('beforeunload',e=>{if(rec||takes.some(t=>!t.saved&&t.loose))e.preventDefault()});
+log('অ্যাপ খুলল। '+(home?'হোম স্ক্রিন':'ব্রাউজার')+(dud?', iPadOS ১৮.৪-এর আগের':'')+', '+bn(innerWidth+'×'+innerHeight)+', '+navigator.userAgent);
+from1();show();restore();
+navigator.serviceWorker?.register('sw.js').catch(()=>{});
+navigator.storage?.persist?.().catch(()=>{});
+}
+</script>
+</body>
+</html>
