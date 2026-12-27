@@ -321,6 +321,7 @@ document.addEventListener('visibilitychange',()=>{
   if(document.hidden){hidAt=Date.now();return log('পেজ hidden')}
   const gone=hidAt?(Date.now()-hidAt)/1000:0;log('পেজ visible, '+bn(gone.toFixed(1))+' সেকেন্ড পরে');beat=Date.now();
   if(stage.hidden)return;wakeN=0;awake();if(ac&&ac.state!=='running')ac.resume().catch(()=>{});
+  if(stream&&!rec&&!phase){camOff();log('অ্যাপে ফেরা, ক্যামেরা বন্ধ করা হলো');note('অ্যাপ থেকে বেরিয়েছিলেন, তাই ক্যামেরা বন্ধ হয়েছে। আবার "ক্যামেরা চালু" চাপুন।',15000)}
   if(rec)big('পর্দা '+bn(Math.round(gone))+' সেকেন্ড বন্ধ ছিল। এই টেকে ওখানে ফাঁক থাকতে পারে।')});
 addEventListener('pagehide',()=>log('অ্যাপ বন্ধ বা পেছনে গেল (pagehide)'));
 /* two silent failures: the page itself asleep, or the page awake but nothing being drawn */
@@ -393,7 +394,7 @@ function watch(t){
   const what=t.kind==='video'?'ক্যামেরা':'মাইক';let id;
   t.onmute=()=>{log(what+' track mute');clearTimeout(id);id=setTimeout(()=>{
     if(!t.muted||t.readyState!=='live'||!stream?.getTracks().includes(t))return;
-    log(what+' ২ সেকেন্ডের বেশি mute');const was=rec;if(was)stopRec();
+    log(what+' ২ সেকেন্ডের বেশি mute');const was=rec;if(was)stopRec();else{camOff();return note('ক্যামেরা থেমে গিয়েছিল। আবার "ক্যামেরা চালু" চাপুন।',15000)}
     big((t.kind==='video'?'ক্যামেরার ছবি আসছে না।':'মাইকের শব্দ আসছে না।')+(was?' রেকর্ড থামানো হলো, এতটা পর্যন্ত টেক রাখা আছে।':'')+' ক্যামেরা বন্ধ করে আবার চালু করুন।')},2000)};
   t.onunmute=()=>{log(what+' track unmute');clearTimeout(id)}}
 async function space(){try{const e=await navigator.storage.estimate(),left=(e.quota-e.usage)/1e9;log('অ্যাপের জন্য খালি জায়গা প্রায় '+bn(left.toFixed(1))+' GB');
@@ -496,30 +497,45 @@ function show1(t,low){const b=document.createElement(low?'b':'span');b.textConte
 $('rec').onclick=async()=>{
   if(rec)return stopRec();if(phase||!stream)return;
   if(!window.MediaRecorder)return note('এই ব্রাউজারে ভিডিও রেকর্ড করা যায় না।');
-  const me=++seq;phase='count';run(false);awake();ac?.resume?.().catch(()=>{});if(pos>=H)pos=0;paint();
+  const me=++seq;phase='count';run(false);
+  // a recorder fed by a sleeping track gives no data and never stops, so make sure both are awake first
+  if(stream.getTracks().some(x=>x.muted||x.readyState!=='live')||ac&&ac.state!=='running'&&ac.state!=='suspended'){
+    log('ক্যামেরা বা মাইক ঘুমিয়ে ছিল, নতুন করে চালু হচ্ছে');camOff();await camOn();if(seq!==me)return;if(!stream){phase='';return}}
+  let heard=false;const w=new Float32Array(2048),hear=setInterval(()=>{if(!ear||heard)return;ear.getFloatTimeDomainData(w);heard=w.some(x=>x!==0)},100);setTimeout(()=>clearInterval(hear),3500);
+  awake();ac?.resume?.().catch(()=>{});if(pos>=H)pos=0;paint();
   for(let i=3;i;i--){show1(bn(i));await wait(1000);if(seq!==me)return}
   $('count').hidden=true;if(!stream||stage.hidden){phase='';return}
+  if(ear&&!heard){phase='';log('মাইকে একদম শব্দ নেই, রেকর্ড শুরু হয়নি');camOff();return big('মাইকে কোনো শব্দ আসছে না, তাই রেকর্ড শুরু হয়নি। "ক্যামেরা চালু" চেপে আবার চেষ্টা করুন।')}
   try{
     const type=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
     const r=new MediaRecorder(source(),{...(type?{mimeType:type}:{}),videoBitsPerSecond:12e6,audioBitsPerSecond:192e3}),at=Date.now();
     const t={id:'t'+at,n:Math.max(0,...takes.map(x=>x.n))+1,name:get().title,mime:(r.mimeType||type||'video/mp4').split(';')[0],at,sec:0,size:0,done:false,saved:false,mem:new Map()};
     t.ext=/webm/.test(t.mime)?'webm':'mp4';let q=meta(t).catch(e=>log('টেকের তালিকা রাখা যায়নি: '+e?.name)),i=0;
-    r.ondataavailable=e=>{if(!e.data.size)return;const k=i++,b=e.data;t.size+=b.size;t.sec=(Date.now()-at)/1000;t.mem.set(k,b);q=q.then(()=>keepBit(t,k,b))};
+    let over=false;
+    r.ondataavailable=e=>{if(over||!e.data.size)return;const k=i++,b=e.data;if(!k)log('ভিডিওর প্রথম টুকরো জমেছে');t.size+=b.size;t.sec=(Date.now()-at)/1000;t.mem.set(k,b);q=q.then(()=>keepBit(t,k,b))};
     r.onerror=e=>{log('রেকর্ডার error: '+(e.error?.name||''));note('রেকর্ডিংয়ে সমস্যা হয়েছে।');stopRec()};
-    r.onstop=async()=>{
-      t.sec=(Date.now()-at)/1000;log('রেকর্ড শেষ');rec=null;intro();run(false);$('rec').textContent='● রেকর্ড';layout();
+    r.finish=async forced=>{
+      if(over)return;over=true;if(forced){log('রেকর্ডার থামার সংকেত দেয়নি, জমা টুকরো থেকে টেক তৈরি হচ্ছে');setTimeout(()=>note('ক্যামেরা আবার চালু করে নিন।',9000),1500)}
+      t.sec=(Date.now()-at)/1000;log('রেকর্ড শেষ');rec=null;intro();run(false);$('rec').textContent='● রেকর্ড';if(forced)camOff();layout();
       if(!t.size){forget(t).catch(()=>{});return note('কিছু রেকর্ড হয়নি, আবার চেষ্টা করুন।')}
-      phase='save';note('টেক গোছানো হচ্ছে');await q;
-      try{t.blob=await gather(t);if(t.blob.size!==t.size)log('টেকের মাপ মেলেনি: '+bn(t.blob.size)+' / '+bn(t.size));
+      phase='save';note('টেক গোছানো হচ্ছে');await soon(q,5000).catch(()=>{});
+      try{t.blob=await soon(gather(t),10000);if(!t.blob.size)throw{name:'ফাঁকা টেক'};if(t.blob.size!==t.size)log('টেকের মাপ মেলেনি: '+bn(t.blob.size)+' / '+bn(t.size));
         t.done=true;t.url=URL.createObjectURL(t.blob);takes.unshift(t);meta(t).catch(()=>{});phase='';note('');drawTakes();$('takes').hidden=false;micUi();if(t.cut)big('এই টেকের শব্দ চাপা এসেছে। '+cutHelp);
       }catch{phase='';note('');big('টেকটা iPad-এর ভেতরে আছে, কিন্তু এখনই খোলা গেল না। অ্যাপ বন্ধ করে আবার খুলুন, টেকের তালিকায় আসবে।')}};
+    r.onstop=()=>r.finish();setTimeout(()=>{if(rec===r&&!t.size)log('৮ সেকেন্ডেও ভিডিওর কোনো টুকরো জমেনি')},8000);
     r.start(1000);rec=r;r.take=t;recAt=at;$('rec').textContent='■ শেষ';layout();log('রেকর্ড শুরু');
     // the first line waits at the arrows: clap, then a short lead-in, then the text moves
     if(P.clap){phase='clap';const how=await clapWait();if(seq!==me)return;log({clap:'তালি ধরা পড়েছে',tap:'ছুঁয়ে এগোনো হয়েছে',auto:'৬ সেকেন্ডে নিজে এগিয়েছে'}[how])}
     phase='lead';for(let k=P.lead;k;k--){show1(k>1?bn(k-1):'পড়ুন',1);await wait(1000);if(seq!==me)return}
     intro();t.read=(Date.now()-at)/1000;log('স্ক্রল শুরু');run(true);
   }catch(e){log('রেকর্ড শুরু হয়নি: '+e?.name);rec=null;intro();layout();note('রেকর্ডিং শুরু করা গেল না।')}};
-function stopRec(){intro();if(rec&&rec.state!=='inactive')rec.stop()}
+// never wait for ever on something the iPad may not answer
+const soon=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no({name:'সময় পেরিয়ে গেছে'}),ms))]);
+function stopRec(){
+  intro();const r=rec;if(!r)return;$('rec').textContent='থামছে';
+  if(r.state==='inactive'){if(!r.due||Date.now()>r.due)r.finish(true);return}
+  r.due=Date.now()+4000;setTimeout(()=>r.finish(true),4000);
+  try{r.stop()}catch(e){log('রেকর্ডার থামেনি: '+e?.name);r.finish(true)}}
 function drawTakes(){
   for(const b of [$('tk'),$('tk2')]){b.hidden=!takes.length;b.textContent='টেক ('+bn(takes.length)+')'}
   $('tl').replaceChildren(...takes.map(t=>{
