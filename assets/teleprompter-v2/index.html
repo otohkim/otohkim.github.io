@@ -161,7 +161,7 @@ button.go{background:var(--red);border-color:var(--red);color:#fff;font-weight:6
     </div>
   </div>
 </section>
-<div id="takes" hidden><div><div class="row"><h2 style="flex:1">রেকর্ড করা টেক</h2><button id="tkx">বন্ধ</button></div><p>সেভ না করা টেক অ্যাপ বন্ধ করলেও এখানে থাকবে, তবে জায়গা নেয়। সেভ করা টেক এক দিন পরে এখান থেকে নিজে মুছে যাবে।</p><div id="tl"></div></div></div>
+<div id="takes" hidden><div><div class="row"><h2 style="flex:1">রেকর্ড করা টেক</h2><button id="tkx">বন্ধ</button></div><p>সেভ না করা টেক অ্যাপ বন্ধ করলেও এখানে থাকবে, তবে জায়গা নেয়। সেভ করা টেক এক দিন পরে এখান থেকে নিজে মুছে যাবে।</p><p id="dl" hidden><b>ফাইল ফোনের Downloads ফোল্ডারে নামছে।</b> Files অ্যাপে খুলে দেখে নিন।</p><div id="tl"></div></div></div>
 <div id="logs" hidden><div><div class="row"><h2>লগ</h2><button id="logc">কপি করুন</button><button id="logd">মুছুন</button><button id="logx">বন্ধ</button></div><p id="logs1"></p><pre id="logt"></pre></div></div>
 <div id="big" role="alert" hidden></div>
 
@@ -544,14 +544,18 @@ function drawTakes(){
     l.style.marginInlineEnd='auto';l.textContent='টেক '+bn(t.n)+', '+mmss(t.sec)+', '+bn((t.blob.size/1e6).toFixed(0))+' MB'+(t.read?', পড়া শুরু '+mmss(t.read):'')+(t.back?', উদ্ধার করা':'')+(t.cut?', শব্দ চাপা':'')+(t.saved?', সেভ হয়েছে':t.loose?', শুধু মেমোরিতে':'');
     s.className='go';s.textContent='সেভ করুন';s.onclick=()=>save(t,l);
     x.textContent='বাদ দিন';x.onclick=()=>{if(x.textContent==='বাদ দিন'&&!t.saved){x.textContent='নিশ্চিত?';return}URL.revokeObjectURL(t.url);takes=takes.filter(y=>y!==t);forget(t).catch(()=>{});drawTakes();if(!takes.length)$('takes').hidden=true};
-    r.append(l,x,s);d.append(v,r);return d}))}
-async function save(t,l){
+    r.append(l,x);if(droid&&navigator.share){const h=document.createElement('button');h.textContent='শেয়ার';h.onclick=()=>save(t,l,true);r.append(h)}r.append(s);d.append(v,r);return d}))}
+/* The iPad's share sheet can save to Files and Photos. Android's only sends to other apps, so there
+   "সেভ" downloads to the phone and sharing gets its own button, which does not count as saved. */
+const droid=/Android/i.test(navigator.userAgent);
+async function save(t,l,send){
   const filename=((t.name||'video').replace(/[\\/:*?"<>|]/g,' ').trim()||'video')+' take '+t.n+'.'+t.ext;
   try{const f=new File([t.blob],filename,{type:t.blob.type});
-    if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]}))await navigator.share({files:[f]});
+    if(send){await navigator.share({files:[f]});return log('টেক শেয়ার হয়েছে')}
+    if(!droid&&matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]}))await navigator.share({files:[f]});
     else{const a=document.createElement('a');a.href=t.url;a.download=filename;a.click()}
-    t.saved=true;t.savedAt=Date.now();meta(t).catch(()=>{});log('টেক সেভ হয়েছে');drawTakes();
-  }catch(e){log('সেভ হয়নি: '+e?.name);l.textContent=e?.name==='AbortError'?'সেভ বাতিল হয়েছে':'সেভ হয়নি ('+(e?.name||'error')+')। আবার চেষ্টা করুন, টেকটা এখনও আছে।'}}
+    t.saved=true;t.savedAt=Date.now();meta(t).catch(()=>{});log('টেক সেভ হয়েছে');drawTakes();if(droid)$('dl').hidden=false;
+  }catch(e){log((send?'শেয়ার':'সেভ')+' হয়নি: '+e?.name);l.textContent=send?'শেয়ার হয়নি। টেকটা এখনও আছে।':e?.name==='AbortError'?'সেভ বাতিল হয়েছে':'সেভ হয়নি ('+(e?.name||'error')+')। আবার চেষ্টা করুন, টেকটা এখনও আছে।'}}
 $('tk').onclick=$('tk2').onclick=()=>$('takes').hidden=false;
 $('tkx').onclick=()=>{document.querySelectorAll('#tl video').forEach(v=>v.pause());$('takes').hidden=true};
 addEventListener('beforeunload',e=>{if(rec||takes.some(t=>!t.saved&&t.loose))e.preventDefault()});
