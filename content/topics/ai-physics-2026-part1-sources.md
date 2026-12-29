@@ -27,6 +27,9 @@ keywords:
 sources_title: মূল সূত্র
 sources_note: খবরগুলো নতুন, স্বাধীন যাচাই এখনও চলছে, তাই পরে কিছু তথ্য বদলাতে পারে।
 history_label: এই পাতার আগের সংস্করণ
+video:
+  url: https://youtu.be/uBd81miTKpQ
+  title: "৬০ কেজি মানুষের ৫৯ কেজি পদার্থ নয়, তাহলে সেটা কি?"
 sources:
 - title: 'পাঁচ বিজ্ঞানীর কমিটির তৃতীয় বিবৃতি, KITP (৯ নভেম্বর ২০২৬)'
   url: https://www.kitp.ucsb.edu/sites/default/files/3rd-Statement-About-Quantum-YangMills-Theory_Nov-9.pdf
